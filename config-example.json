@@ -1,0 +1,74 @@
+{
+    "logging": {
+        "level": "debug",
+        "log_path": "logs/app.log"
+    },
+
+    "targets": {
+        "your_project_1": {
+            "db_type": "mysql",
+
+            "points": {
+                "from": {
+                    "ssh_params": {
+                        "host": "ip-server-from",
+                        "port": 22,
+                        "user": "www"
+                    },
+
+                    "db_connection": {
+                        "from_env_file": "/home/www/my_project_server_from/.env",
+
+                        "params": {
+                            "db_name": "DB_DATABASE",
+                            "db_user": "DB_USERNAME",
+                            "db_password": "DB_PASSWORD"
+                        }
+                    },
+
+                    "dump_path": "/home/www/my_project_server_from/backups/db_dump.sql.gz"
+                },
+
+                "to": {
+                    "ssh_params": {
+                        "host": "ip-server-to",
+                        "port": 22,
+                        "user": "www"
+                    },
+
+                    "db_connection": {
+                        "from_env_file": "/home/www/my_project_server_to/.env",
+
+                        "params": {
+                            "db_name": "DB_DATABASE",
+                            "db_user": "DB_USERNAME",
+                            "db_password": "DB_PASSWORD"
+                        }
+                    },
+
+                    "dump_path": "/home/www/my_project_server_to/backups/db_dump.sql.gz",
+
+                    "exec": {
+                        "sql": [
+                            "UPDATE users SET password='new-password' WHERE login='admin'",
+                            "DELETE FROM payments"
+                        ],
+
+                        "shell": [
+                            "php artisan kafka:make-topic --topic='any_name_1'",
+                            "php artisan kafka:make-topic --topic='any_name_2'"
+                        ]
+                    }
+                }
+            }
+        },
+
+        "your_project_2": {
+            "db_type": "pgsql",
+
+            "points": {
+
+            }
+        }
+    }
+}

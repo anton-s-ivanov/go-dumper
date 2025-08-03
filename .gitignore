@@ -1,0 +1,12 @@
+.git/
+.vscode/
+.idea/
+build/
+config.json
+logs/
+internal/app/tmp/
+dumper
+
+
+
+
