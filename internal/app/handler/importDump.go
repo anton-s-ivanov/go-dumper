@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"os"
 	"strings"
+	"update-test_server-db/internal/utils/archiver"
 	"update-test_server-db/internal/utils/db"
 	"update-test_server-db/internal/utils/db/dump"
 )
@@ -14,7 +15,21 @@ func importDump(targetPointTo pointParams, dbType string) (err error, done bool)
 		return nil, false
 	}
 
-	cmd, err := db.GetImportDumpCommand(dbType, targetPointTo.DBParams.User, targetPointTo.DBParams.Name, targetPointTo.DBParams.Password, os.ExpandEnv(targetPointTo.DumpPath))
+	archiver, err := archiver.GetArchiver(targetPointTo.SSHParams)
+	if err != nil {
+		err = fmt.Errorf("makeDump failed get archiver: %v", err)
+		return
+	}
+
+	if archiver == "pigz" {
+		archiver = archiver + " -d"
+	}
+
+	if archiver == "gzip" {
+		archiver = "gunzip"
+	}
+
+	cmd, err := db.GetImportDumpCommand(dbType, targetPointTo.DBParams.User, targetPointTo.DBParams.Name, targetPointTo.DBParams.Password, os.ExpandEnv(targetPointTo.DumpPath), archiver)
 	if err != nil {
 		return fmt.Errorf("db type %s not available", dbType), false
 	}

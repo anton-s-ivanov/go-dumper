@@ -8,20 +8,20 @@ import (
 // Команды SQL.
 var sqlCommands = map[string]map[string]string{
 	"mysql": {
-		"make_dump":   "mysqldump -u %s -p %s | gzip > %s",
-		"import_dump": "gunzip < %s | mysql -u %s -p %s",
+		"make_dump":   "mysqldump -u %s -p %s --single-transaction -q | %s > %s",
+		"import_dump": "%s < %s | mysql -u %s -p %s",
 		"connect_db":  "mysql -u %s -p",
 	},
 
 	"pgsql": {
-		"make_dump":   "pg_dump -U %s -d %s -W | gzip > %s",
-		"import_dump": "gunzip < %s | psql -U %s -d %s -W",
+		"make_dump":   "pg_dump -U %s -d %s -W --serializable-deferrable | %s > %s",
+		"import_dump": "%s < %s | psql -U %s -d %s -W",
 		"connect_db":  "psql -U %s -W",
 	},
 }
 
 // Получить команду создания дампа.
-func GetMakeDumpCommand(dbType string, userName string, dbName string, dbPassword string, dumpPath string) (string, error) {
+func GetMakeDumpCommand(dbType string, userName string, dbName string, dbPassword string, dumpPath string, archiver string) (string, error) {
 	cmd := sqlCommands[dbType]["make_dump"]
 	if cmd == "" {
 		return cmd, fmt.Errorf("wrong make dump command params dbType: %s", dbType)
@@ -35,11 +35,11 @@ func GetMakeDumpCommand(dbType string, userName string, dbName string, dbPasswor
 		cmd = strings.Replace(cmd, " -W", " -W -h localhost", 1)
 	}
 
-	return fmt.Sprintf(cmd, userName, dbName, dumpPath), nil
+	return fmt.Sprintf(cmd, userName, dbName, archiver, dumpPath), nil
 }
 
 // Получить команду импорта дампа.
-func GetImportDumpCommand(dbType string, userName string, dbName string, dbPassword string, dumpPath string) (string, error) {
+func GetImportDumpCommand(dbType string, userName string, dbName string, dbPassword string, dumpPath string, archiver string) (string, error) {
 	cmd := sqlCommands[dbType]["import_dump"]
 	if cmd == "" {
 		return cmd, fmt.Errorf("wrong import command params dbType: %s", dbType)
@@ -53,7 +53,7 @@ func GetImportDumpCommand(dbType string, userName string, dbName string, dbPassw
 		cmd = strings.Replace(cmd, " -W", " -W -h localhost", 1)
 	}
 
-	return fmt.Sprintf(cmd, dumpPath, userName, dbName), nil
+	return fmt.Sprintf(cmd, archiver, dumpPath, userName, dbName), nil
 }
 
 // Получить команду соединения с БД.

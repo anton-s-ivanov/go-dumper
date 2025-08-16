@@ -1,7 +1,7 @@
 {
     "logging": {
         "level": "debug",
-        "log_path": "logs/app.log"
+        "log_output_path": "logs/app.log"
     },
 
     "targets": {
