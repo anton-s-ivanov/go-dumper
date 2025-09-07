@@ -43,7 +43,7 @@ func ImportDumpRemote(cmd string, dbPassword string, sshParams ssh.SSHParams) er
 
 	go func() {
 		defer stdin.Close()
-		time.Sleep(100 * time.Millisecond)
+		time.Sleep(500 * time.Millisecond)
 		io.WriteString(stdin, dbPassword+"\n")
 	}()
 
@@ -76,7 +76,7 @@ func ImportDumpLocal(cmd string, dbPassword string, dumpPath string) error {
 
 	delayedReader := io.MultiReader(
 		strings.NewReader(dbPassword+"\n"),
-		&delayedreader.DelayedReader{Reader: importCmdIn, Delay: 100 * time.Millisecond},
+		&delayedreader.DelayedReader{Reader: importCmdIn, Delay: 200 * time.Millisecond},
 	)
 
 	importCmd.Stdin = delayedReader

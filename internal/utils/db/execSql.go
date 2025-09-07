@@ -50,7 +50,7 @@ func ExecSqlRemote(baseSqlCmd string, dbPassword string, sshParams ssh.SSHParams
 
 		go func(dbPassword string) {
 			defer stdin.Close()
-			time.Sleep(100 * time.Millisecond)
+			time.Sleep(500 * time.Millisecond)
 			stdin.Write([]byte(dbPassword + "\n"))
 		}(dbPassword)
 
@@ -58,6 +58,8 @@ func ExecSqlRemote(baseSqlCmd string, dbPassword string, sshParams ssh.SSHParams
 		if err != nil {
 			return fmt.Errorf("failed ExecSqlRemote: %s, %v", command, err)
 		}
+
+		time.Sleep(1 * time.Second)
 	}
 
 	return nil
@@ -92,6 +94,8 @@ func ExecSqlLocal(baseSqlCmd string, dbPassword string, sqlCommands []string) er
 		if err := command.Wait(); err != nil {
 			return fmt.Errorf("failed ExecSqlLocal %v, command: %s", err, command)
 		}
+
+		time.Sleep(1 * time.Second)
 	}
 
 	return nil

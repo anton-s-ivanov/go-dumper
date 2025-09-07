@@ -31,7 +31,7 @@ func MakeDumpRemote(cmd string, dbPassword string, sshParams ssh.SSHParams) erro
 
 	go func(dbPassword string) {
 		defer stdin.Close()
-		time.Sleep(100 * time.Millisecond)
+		time.Sleep(500 * time.Millisecond)
 		stdin.Write([]byte(dbPassword + "\n"))
 	}(dbPassword)
 
@@ -45,8 +45,6 @@ func MakeDumpRemote(cmd string, dbPassword string, sshParams ssh.SSHParams) erro
 
 // Создать дамп БД на локальном сервере.
 func MakeDumpLocal(cmd string, dbPassword string, dumpPath string) error {
-	fmt.Println("MakeDumpLocal")
-	fmt.Println("cmd", cmd)
 	cmdParts := strings.Fields(strings.Split(cmd, "|")[0])
 
 	makeDumpCmd := exec.Command(cmdParts[0], cmdParts[1:]...)
