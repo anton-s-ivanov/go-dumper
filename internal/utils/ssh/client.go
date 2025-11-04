@@ -34,20 +34,32 @@ func (params SSHParams) GetClient() (client *ssh.Client, err error) {
 		return nil, fmt.Errorf("GetClient - failed to dial: %v", err)
 	}
 
-	return
+	return client, nil
 }
 
 // Получить параметр SSH HostKeyCallback из known hosts.
 func getHostKeyCallback() ssh.HostKeyCallback {
 	homeDir, err := os.UserHomeDir()
 	if err != nil {
-		log.Fatal(err)
+		log.Printf("Failed to get home directory: %v", err)
+		return nil
+		// return ssh.InsecureIgnoreHostKey() // fallback
 	}
 
 	knownHostsPath := fmt.Sprintf("%s/.ssh/known_hosts", homeDir)
+
+	// Проверяем существует ли файл
+	if _, err := os.Stat(knownHostsPath); os.IsNotExist(err) {
+		log.Printf("known_hosts file not found: %s", knownHostsPath)
+		return nil
+		// return ssh.InsecureIgnoreHostKey() // fallback
+	}
+
 	callback, err := knownhosts.New(knownHostsPath)
 	if err != nil {
-		log.Fatal(err)
+		log.Printf("Failed to load known_hosts from %s: %v", knownHostsPath, err)
+		return nil
+		// return ssh.InsecureIgnoreHostKey() // fallback
 	}
 
 	return callback
@@ -55,11 +67,29 @@ func getHostKeyCallback() ssh.HostKeyCallback {
 
 // Получить публичный ключ.
 func publicKeyAuth() ssh.AuthMethod {
-	if sshAgent, err := net.Dial("unix", os.Getenv("SSH_AUTH_SOCK")); err == nil {
-		return ssh.PublicKeysCallback(agent.NewClient(sshAgent).Signers)
+	sshAuthSock := os.Getenv("SSH_AUTH_SOCK")
+	if sshAuthSock != "" {
+		if sshAgent, err := net.Dial("unix", sshAuthSock); err == nil {
+			return ssh.PublicKeysCallback(agent.NewClient(sshAgent).Signers)
+		}
 	}
 
-	log.Fatal("SSH_AUTH_SOCK not found. Is ssh-agent running?")
+	log.Printf("SSH_AUTH_SOCK not set, using private key file")
 
+	keyPaths := []string{
+		fmt.Sprintf("%s/.ssh/id_rsa", os.Getenv("HOME")),
+		fmt.Sprintf("%s/.ssh/id_ed25519", os.Getenv("HOME")),
+		fmt.Sprintf("%s/.ssh/id_dsa", os.Getenv("HOME")),
+	}
+
+	for _, keyPath := range keyPaths {
+		if key, err := os.ReadFile(keyPath); err == nil {
+			if signer, err := ssh.ParsePrivateKey(key); err == nil {
+				return ssh.PublicKeys(signer)
+			}
+		}
+	}
+
+	log.Printf("No SSH authentication methods available")
 	return nil
 }

@@ -99,3 +99,20 @@
 ## Логирование
 Логи сохраняются в файл, указанный в config.json (config:logging:log_output_path)
 
+---
+
+# Сборка для старых ОС из новых
+Для Centos 7 из Ubuntu 22.04 работает так:
+
+1. Создать Dockerfile в папке проекта  
+    FROM golang:1.24-bullseye AS builder  
+    RUN apt-get update && apt-get install -y gcc  
+    WORKDIR /app  
+    COPY . .  
+    RUN CGO_ENABLED=1 GOOS=linux GOARCH=amd64 go build -o dumper cmd/app/main.go  
+
+2. Далее выполнить команды:
+* docker build -t dumper-app .
+* docker create --name temp-dumper dumper-app
+* docker cp temp-dumper:/app/dumper ./
+* docker rm temp-dumper
